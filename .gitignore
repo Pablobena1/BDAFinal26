@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.pyc
+
+# Entornos virtuales
+.venv/
+venv/
+
+# Paquete que se sube a la VM
+*.tar.gz
+
+# Variables de entorno / secretos locales
+.env
+alma.env
+
+# Editores
+.vscode/
+.idea/
+
+#AI
+.claude
+
+# Sistema operativo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Respaldos de las bases (no se suben)
+respaldos/
