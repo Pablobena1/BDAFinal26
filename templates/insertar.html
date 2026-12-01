@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registrar paciente · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes" class="activo">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<h1>Registrar paciente</h1>
+<p class="subtitulo">Al guardar se le asigna un código de paciente y se abre su caso con el terapeuta elegido.</p>
+
+<form id="formPaciente" action="/registra" method="POST" onsubmit="return validarPaciente()">
+<table class="tabla-form">
+  <tr>
+    <td><label for="nombres">Nombres</label></td>
+    <td><input type="text" id="nombres" name="nombres" maxlength="100" required></td>
+  </tr>
+  <tr>
+    <td><label for="apellidos">Apellidos</label></td>
+    <td><input type="text" id="apellidos" name="apellidos" maxlength="100" required></td>
+  </tr>
+  <tr>
+    <td><label for="fecha_nacimiento">Fecha de nacimiento</label></td>
+    <td><input type="date" id="fecha_nacimiento" name="fecha_nacimiento" required></td>
+  </tr>
+  <tr>
+    <td><label for="genero">Género</label></td>
+    <td>
+      <select id="genero" name="genero">
+        <option value="">-- Seleccione --</option>
+        <option value="M">Masculino</option>
+        <option value="F">Femenino</option>
+        <option value="O">Otro</option>
+        <option value="NO_ESPECIFICADO">No especificado</option>
+      </select>
+    </td>
+  </tr>
+  <tr>
+    <td><label for="email">Email</label></td>
+    <td><input type="email" id="email" name="email" maxlength="150"></td>
+  </tr>
+  <tr>
+    <td><label for="telefono">Teléfono</label></td>
+    <td><input type="tel" id="telefono" name="telefono" maxlength="30"></td>
+  </tr>
+  <tr>
+    <td><label for="direccion">Dirección</label></td>
+    <td><textarea id="direccion" name="direccion" rows="3"></textarea></td>
+  </tr>
+  <tr>
+    <td><label for="contacto_emergencia">Contacto de emergencia</label></td>
+    <td><input type="text" id="contacto_emergencia" name="contacto_emergencia" maxlength="150"></td>
+  </tr>
+  <tr>
+    <td><label for="telefono_emergencia">Teléfono de emergencia</label></td>
+    <td><input type="tel" id="telefono_emergencia" name="telefono_emergencia" maxlength="30"></td>
+  </tr>
+  <tr>
+    <td><label for="id_terapeuta">Terapeuta</label></td>
+    <td>
+      <select id="id_terapeuta" name="id_terapeuta" required>
+        <option value="">-- Seleccione --</option>
+        <!-- sp_obtenerterapeutas (vista v_terapeutas, rol administrador y recepcion): id[0], area[6],
+             nombre_completo[10] -->
+        {% for terapeuta in Terapeutas %}
+        <option value="{{ terapeuta[0] }}">{{ terapeuta[10] }} ({{ terapeuta[6] }})</option>
+        {% endfor %}
+      </select>
+    </td>
+  </tr>
+  <tr>
+    <td>Consentimientos</td>
+    <td>
+      <label><input type="checkbox" name="acepta_tratamiento" value="si" required>
+        El paciente acepta el tratamiento y el registro de su información clínica (obligatorio)</label><br>
+      <label><input type="checkbox" name="acepta_anonimizado" value="si">
+        Acepta que sus datos se usen, sin nombre ni código, en reportes anonimizados</label>
+    </td>
+  </tr>
+  <tr>
+    <td></td>
+    <td><button type="submit">Registrar</button> <a class="boton secundario" href="/pacientes">Cancelar</a></td>
+  </tr>
+</table>
+</form>
+
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

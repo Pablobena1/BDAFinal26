@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inicio · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/" class="activo">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<div class="encabezado">
+  <div>
+    <h1>Inicio</h1>
+  </div>
+  {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+  <div class="acciones">
+    <a class="boton" href="/insertar_sesion">+ Programar sesión</a>
+    <a class="boton secundario" href="/insertar">+ Registrar paciente</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="tarjetas">
+  <div class="tarjeta">
+    <!-- sp_obtenerindicadores (vista v_indicadores): pacientes_activos[0], terapeutas_activos[1], sesiones_hoy[2],
+         sesiones_semana[3], sin_cerrar[4] -->
+    <span class="cifra">{{ Indicadores[2] }}</span>
+    <span class="etiqueta">Sesiones hoy</span>
+    <span class="detalle">{{ Indicadores[3] }} en los próximos 7 días</span>
+  </div>
+  <div class="tarjeta">
+    <span class="cifra">{{ Indicadores[0] }}</span>
+    <span class="etiqueta">Pacientes activos</span>
+  </div>
+  <div class="tarjeta">
+    <span class="cifra">{{ Indicadores[1] }}</span>
+    <span class="etiqueta">Terapeutas activos</span>
+  </div>
+  <div class="tarjeta {% if Indicadores[4] > 0 %}alerta{% endif %}">
+    <span class="cifra">{{ Indicadores[4] }}</span>
+    <span class="etiqueta">Sesiones sin cerrar</span>
+    <span class="detalle">Ya pasaron y siguen pendientes</span>
+  </div>
+</div>
+
+<!-- sp_rankingterapeutas (tabla temporal tmp_carga_terapeutas, rol administrador): lugar[0], terapeuta[1],
+     area[2], casos[3], cerradas_90_dias[4], objetivos_logrados[5] -->
+{% if Ranking %}
+<section class="panel">
+  <div class="panel-titulo">
+    <h2>Terapeutas con más sesiones cerradas</h2>
+    <span class="nota">Últimos 90 días · <a href="/reportes">ranking completo</a></span>
+  </div>
+  <div class="tabla-movil">
+  <table>
+    <tr><th>Lugar</th><th>Terapeuta</th><th>Área</th><th>Sesiones cerradas</th><th>Casos activos</th><th>Objetivos logrados</th></tr>
+    {% for fila in Ranking[:5] %}
+    <tr>
+      <td>{{ fila[0] }}</td>
+      <td>{{ fila[1] }}</td>
+      <td>{{ fila[2] }}</td>
+      <td>{{ fila[4] }}</td>
+      <td>{{ fila[3] }}</td>
+      <td>{{ fila[5] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% if session['rol'] == 'terapeuta' %}
+<section class="panel">
+  <div class="panel-titulo">
+    <h2>Pendientes de mis pacientes</h2>
+    <!-- sp_pendientes (tabla temporal tmp_pendientes, rol terapeuta): tipo[0], codigo[1], terapeuta[2], fecha[3],
+         id_paciente[4] -->
+    <span class="nota">{{ Pendientes|length }}</span>
+  </div>
+  {% if not Pendientes %}
+  <p class="vacio">No hay pendientes.</p>
+  {% else %}
+  <div class="tabla-movil">
+  <table>
+    <tr><th>Tipo</th><th>Paciente</th><th>Terapeuta</th><th>Fecha</th></tr>
+    {% for pendiente in Pendientes %}
+    <tr>
+      <td>{{ pendiente[0] }}</td>
+      <td class="sin-salto"><a href="/expediente/{{ pendiente[4] }}">{{ pendiente[1] }}</a></td>
+      <td>{{ pendiente[2] }}</td>
+      <td class="sin-salto">{{ pendiente[3] or 'sin sesiones' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ Terapeuta[1] }} {{ Terapeuta[2] }} · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas" class="activo">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<div class="encabezado">
+  <div>
+    <!-- sp_obtenerterapeuta (tabla terapeutas, rol administrador y recepcion): id[0], nombres[1], apellidos[2],
+         cedula[3], email[4], telefono[5], area[7], estado[8], estado_texto[9], registro[10], pacientes_activos[11],
+         usuario[12] -->
+    <p class="migas"><a href="/terapeutas">Terapeutas</a> / {{ Terapeuta[3] }}</p>
+    <h1>{{ Terapeuta[1] }} {{ Terapeuta[2] }} <span class="insignia {{ Terapeuta[8] }}">{{ Terapeuta[9] }}</span></h1>
+    <p class="subtitulo">{{ Terapeuta[7] }} · Registrado el {{ Terapeuta[10] }}</p>
+  </div>
+  {% if session['rol'] == 'administrador' %}
+  <div class="acciones">
+    <a class="boton secundario" href="/editar_terapeuta/{{ Terapeuta[0] }}">Editar datos</a>
+    {% if Terapeuta[8] == 'activo' %}
+    <form action="/baja_terapeuta/{{ Terapeuta[0] }}" method="POST" class="en-linea"
+          onsubmit="return confirm('El terapeuta quedará inactivo y su usuario no podrá entrar. ¿Dar de baja?')">
+      <button type="submit" class="secundario peligro">Dar de baja</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="tarjetas">
+  <div class="tarjeta">
+    <span class="cifra">{{ Terapeuta[11] }}</span>
+    <span class="etiqueta">Pacientes activos</span>
+  </div>
+  <div class="tarjeta">
+    <span class="cifra chica">{{ Terapeuta[4] or '-' }}</span>
+    <span class="etiqueta">Contacto</span>
+    <span class="detalle">{{ Terapeuta[5] or '' }}</span>
+  </div>
+  <div class="tarjeta">
+    <span class="cifra chica">{{ Terapeuta[12] or 'Sin usuario' }}</span>
+    <span class="etiqueta">Usuario de ALMA</span>
+    {% if not Terapeuta[12] and Terapeuta[8] == 'activo' and session['rol'] == 'administrador' %}
+    <span class="detalle"><a href="/usuarios?terapeuta={{ Terapeuta[0] }}">Crear su usuario</a></span>
+    {% endif %}
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-titulo"><h2>Pacientes activos</h2></div>
+  <!-- sp_pacientesterapeuta (vista v_pacientes_terapeuta, rol administrador y recepcion): id[0], codigo[1],
+       paciente[2], desde[3], sesiones_cerradas[4], ultima_sesion[5] -->
+  {% if not Pacientes %}
+  <p class="vacio">No tiene pacientes activos.</p>
+  {% else %}
+  <div class="tabla-movil">
+  <table class="lista">
+    <tr>
+      <th>Paciente</th>
+      <th>Desde</th>
+      <th>Sesiones cerradas</th>
+      <th>Última sesión</th>
+    </tr>
+    {% for paciente in Pacientes %}
+    <tr>
+      <td><a href="/expediente/{{ paciente[0] }}">{{ paciente[2] }}</a> <span class="nota">{{ paciente[1] }}</span></td>
+      <td class="sin-salto">{{ paciente[3] }}</td>
+      <td>{{ paciente[4] }}</td>
+      <td class="sin-salto">{{ paciente[5] or '-' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% endif %}
+</section>
+
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

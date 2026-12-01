@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editar plan · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes" class="activo">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<!-- sp_obtenerplan (tabla planes_terapeuticos, rol terapeuta del caso): id[0], objetivo_general[1], enfoque[2],
+     revision_input[4], id_paciente[7], codigo[8], paciente[9] -->
+<p class="migas"><a href="/pacientes">Pacientes</a> / <a href="/expediente/{{ Plan[7] }}">{{ Plan[8] }}</a> / <a href="/plan/{{ Plan[0] }}">Plan</a></p>
+<h1>Editar plan de {{ Plan[9] }}</h1>
+
+<form id="formPlan" action="/actualizar_plan" method="POST">
+<input type="hidden" name="id_plan" value="{{ Plan[0] }}">
+<table class="tabla-form">
+  <tr>
+    <td><label for="objetivo_general">Objetivo general</label></td>
+    <td><textarea id="objetivo_general" name="objetivo_general" rows="3" required>{{ Plan[1] }}</textarea></td>
+  </tr>
+  <tr>
+    <td><label for="enfoque">Enfoque</label></td>
+    <td>
+      <select id="enfoque" name="enfoque">
+        <option value="">-- Sin especificar --</option>
+        <!-- sp_obtenerenfoques (tabla planes_terapeuticos, rol terapeuta del caso): enfoque[0] -->
+        {% for enfoque in Enfoques %}
+        <option value="{{ enfoque[0] }}" {% if enfoque[0] == Plan[2] %}selected{% endif %}>{{ enfoque[0] }}</option>
+        {% endfor %}
+      </select>
+    </td>
+  </tr>
+  <tr>
+    <td><label for="fecha_revision">Fecha de revisión</label></td>
+    <td><input type="date" id="fecha_revision" name="fecha_revision" min="{{ Hoy }}" value="{{ Plan[4] }}" required></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td><button type="submit">Guardar</button> <a class="boton secundario" href="/plan/{{ Plan[0] }}">Cancelar</a></td>
+  </tr>
+</table>
+</form>
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tablero · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+  <script src="https://code.highcharts.com/highcharts.js"></script>
+  <script src="https://code.highcharts.com/modules/exporting.js"></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero" class="activo">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<div class="encabezado">
+  <div>
+    <h1>Tablero ejecutivo</h1>
+  </div>
+</div>
+
+<div class="tarjetas">
+  <div class="tarjeta">
+    <!-- sp_obtenerindicadores (vista v_indicadores, rol administrador): pacientes_activos[0], terapeutas_activos[1] -->
+    <span class="cifra">{{ Indicadores[0] }}</span>
+    <span class="etiqueta">Pacientes activos</span>
+  </div>
+  <div class="tarjeta">
+    <span class="cifra">{{ Indicadores[1] }}</span>
+    <span class="etiqueta">Terapeutas activos</span>
+  </div>
+  <div class="tarjeta">
+    <span class="cifra">{{ TotalAplicaciones }}</span>
+    <span class="etiqueta">Cuestionarios aplicados</span>
+  </div>
+  <div class="tarjeta {% if Pendientes|length > 0 %}alerta{% endif %}">
+    <span class="cifra">{{ Pendientes|length }}</span>
+    <span class="etiqueta">Pendientes</span>
+  </div>
+</div>
+
+<div class="columnas">
+<section class="panel"><div id="grafica_estados" class="grafica"></div></section>
+<section class="panel"><div id="grafica_meses" class="grafica"></div></section>
+</div>
+<div class="columnas">
+<section class="panel"><div id="grafica_resultados" class="grafica"></div></section>
+<section class="panel"><div id="grafica_animo" class="grafica"></div></section>
+</div>
+
+<section class="panel">
+  <div class="panel-titulo">
+    <h2>Pendientes de todos los terapeutas</h2>
+    <span class="nota">Cada terapeuta ve el detalle de los suyos en su inicio</span>
+  </div>
+  <!-- ResumenPendientes (sp_pendientes agrupado en Flask, rol administrador): tipo[0], cantidad[1] -->
+  {% if not ResumenPendientes %}
+  <p class="vacio">No hay pendientes.</p>
+  {% else %}
+  <table class="lista">
+    {% for fila in ResumenPendientes %}
+    <tr><td>{{ fila[0] }}</td><td>{{ fila[1] }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</section>
+
+<!-- sp_sesionesporestado (tabla sesiones, rol administrador): estado[0], sesiones[1] -->
+<!-- sp_sesionespormes (funcion fn_sesionespormes, rol administrador): mes[0], cerradas[1], no_asistio[2],
+     canceladas[3] -->
+<!-- Resultados (contado en Flask con aplicaciones de MongoDB, rol administrador): cuestionario[0], bajo[1],
+     medio[2], alto[3] -->
+<!-- Animo (contado en Flask con bitacoras de MongoDB, rol administrador): estado[0], registros[1] -->
+<script>
+  const estados = {{ Estados | tojson }};
+  Highcharts.chart('grafica_estados', {
+    chart: { type: 'pie' },
+    title: { text: 'Sesiones por estado' },
+    tooltip: { pointFormat: '{series.name}: <b>{point.y}</b> ({point.percentage:.1f}%)' },
+    plotOptions: {
+      pie: { allowPointSelect: true, cursor: 'pointer',
+             dataLabels: { enabled: true, format: '{point.name}: {point.percentage:.1f}%' } }
+    },
+    series: [{ name: 'Sesiones', colorByPoint: true,
+               data: estados.map(item => ({ name: item[0], y: parseInt(item[1]) })) }]
+  });
+
+  const meses = {{ Meses | tojson }};
+  Highcharts.chart('grafica_meses', {
+    chart: { type: 'column' },
+    title: { text: 'Sesiones por mes ({{ Anio }})' },
+    xAxis: { categories: meses.map(item => item[0]) },
+    yAxis: { title: { text: 'Sesiones' } },
+    series: [
+      { name: 'Cerradas', data: meses.map(item => parseInt(item[1])) },
+      { name: 'No asistió', data: meses.map(item => parseInt(item[2])) },
+      { name: 'Canceladas', data: meses.map(item => parseInt(item[3])) }
+    ]
+  });
+
+  const resultados = {{ Resultados | tojson }};
+  Highcharts.chart('grafica_resultados', {
+    chart: { type: 'column' },
+    title: { text: 'Resultados de cuestionarios' },
+    subtitle: { text: '{{ TotalAplicaciones }} aplicaciones' },
+    xAxis: { categories: resultados.map(item => item[0]) },
+    yAxis: { title: { text: 'Aplicaciones' } },
+    series: [
+      { name: 'Nivel bajo', data: resultados.map(item => item[1]) },
+      { name: 'Nivel medio', data: resultados.map(item => item[2]) },
+      { name: 'Nivel alto', data: resultados.map(item => item[3]) }
+    ]
+  });
+
+  const animo = {{ Animo | tojson }};
+  Highcharts.chart('grafica_animo', {
+    chart: { type: 'pie' },
+    title: { text: 'Estados de ánimo reportados' },
+    subtitle: { text: '{{ TotalBitacoras }} registros de bitácora' },
+    tooltip: { pointFormat: '{series.name}: <b>{point.y}</b> ({point.percentage:.1f}%)' },
+    series: [{ name: 'Registros', colorByPoint: true,
+               data: animo.map(item => ({ name: item[0], y: item[1] })) }]
+  });
+</script>
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

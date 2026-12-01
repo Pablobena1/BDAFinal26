@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reportes · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+  <script src="https://code.highcharts.com/highcharts.js"></script>
+  <script src="https://code.highcharts.com/modules/exporting.js"></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes" class="activo">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<div class="encabezado">
+  <div>
+    <h1>Reportes anonimizados</h1>
+    <p class="subtitulo">Cada gráfica se descarga desde su menú (☰) como PNG o PDF.</p>
+  </div>
+  <div class="acciones">
+    <a class="boton secundario" href="/reporte_mes">Reporte del mes (PDF)</a>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-titulo">
+    <h2>Reporte por área</h2>
+  </div>
+  <div class="tabla-movil">
+  <table>
+    <tr><th>Área</th><th>Terapeutas activos</th><th>Casos activos</th><th>Sesiones cerradas (90 días)</th><th>Adherencia</th><th>Objetivos logrados</th></tr>
+    <!-- sp_reporteareas (tabla temporal tmp_reporte_areas, rol administrador): area[0], terapeutas[1], casos[2],
+         cerradas_90_dias[3], adherencia[4], objetivos_logrados[5] -->
+    {% for area in Areas %}
+    <tr>
+      <td>{{ area[0] }}</td>
+      <td>{{ area[1] }}</td>
+      <td>{{ area[2] }}</td>
+      <td>{{ area[3] }}</td>
+      <td>{% if area[4] is not none %}{{ area[4] }}%{% else %}-{% endif %}</td>
+      <td>{{ area[5] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  <div id="grafica_areas" class="grafica"></div>
+  <div id="grafica_adherencia" class="grafica"></div>
+</section>
+
+<section class="panel">
+  <div class="panel-titulo">
+    <h2>Ranking de terapeutas (90 días)</h2>
+  </div>
+  <div class="tabla-movil">
+  <table>
+    <tr><th>Lugar</th><th>Terapeuta</th><th>Área</th><th>Casos activos</th><th>Sesiones cerradas</th><th>Objetivos logrados</th></tr>
+    <!-- sp_rankingterapeutas (tabla temporal tmp_carga_terapeutas, rol administrador): lugar[0], terapeuta[1],
+         area[2], casos[3], cerradas_90_dias[4], objetivos_logrados[5] -->
+    {% for fila in Ranking %}
+    <tr>
+      <td>{{ fila[0] }}</td>
+      <td>{{ fila[1] }}</td>
+      <td>{{ fila[2] }}</td>
+      <td>{{ fila[3] }}</td>
+      <td>{{ fila[4] }}</td>
+      <td>{{ fila[5] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  <div id="grafica_ranking" class="grafica"></div>
+</section>
+
+<section class="panel">
+  <div class="panel-titulo">
+    <h2>Avance de objetivos por enfoque</h2>
+  </div>
+  <p class="nota">Solo cuenta a los pacientes que aceptaron el uso anonimizado de sus datos. Un enfoque con menos de 3 pacientes no se muestra, para que no se pueda saber de quién se trata.</p>
+  <!-- sp_reporteanonimizado (tabla temporal tmp_objetivos_anonimos, rol administrador): enfoque[0], pacientes[1],
+       objetivos[2], logrados[3], avance_promedio[4] -->
+  {% if not Anonimizado %}
+  <p class="vacio">No hay grupos con suficientes pacientes.</p>
+  {% else %}
+  <div class="tabla-movil">
+  <table>
+    <tr><th>Enfoque</th><th>Pacientes</th><th>Objetivos</th><th>Logrados</th><th>Avance promedio</th></tr>
+    {% for fila in Anonimizado %}
+    <tr>
+      <td>{{ fila[0] }}</td>
+      <td>{{ fila[1] }}</td>
+      <td>{{ fila[2] }}</td>
+      <td>{{ fila[3] }}</td>
+      <td>{{ fila[4] }}%</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  <div id="grafica_enfoques" class="grafica"></div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-titulo">
+    <h2>Indicadores de cuestionarios (ETL)</h2>
+    <form action="/etl" method="POST" class="en-linea">
+      <button type="submit">Ejecutar ETL</button>
+    </form>
+  </div>
+  <p class="nota">Toma los cuestionarios aplicados, descarta los incompletos, repetidos o de pacientes sin consentimiento y calcula los indicadores por trimestre. Solo se muestran grupos de 3 pacientes o más.</p>
+  <!-- sp_obtenerejecucionesetl (tabla ejecuciones_etl, rol administrador): fecha[0], usuario[1], leidos[2],
+       descartados[3], cargados[4], detalle[5] -->
+  {% if Ejecuciones %}
+  <h3>Últimas corridas</h3>
+  <div class="tabla-movil">
+  <table>
+    <tr><th>Fecha</th><th>Usuario</th><th>Leídas</th><th>Descartadas</th><th>Indicadores</th><th>Detalle</th></tr>
+    {% for corrida in Ejecuciones %}
+    <tr>
+      <td class="sin-salto">{{ corrida[0] }}</td>
+      <td>{{ corrida[1] or '-' }}</td>
+      <td>{{ corrida[2] }}</td>
+      <td>{{ corrida[3] }}</td>
+      <td>{{ corrida[4] }}</td>
+      <td class="nota">{{ corrida[5] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% endif %}
+
+  <!-- sp_obtenerindicadoresetl (tabla indicadores_etl, rol administrador): cuestionario[1], periodo[2],
+       aplicaciones[3], pacientes[4], promedio[5], minimo[6], maximo[7], nivel_alto[8] -->
+  {% if not Indicadores %}
+  <p class="vacio">Todavía no se ha corrido el ETL.</p>
+  {% else %}
+  <div id="grafica_etl" class="grafica"></div>
+  <div class="tabla-movil">
+  <table>
+    <tr><th>Cuestionario</th><th>Trimestre</th><th>Aplicaciones</th><th>Pacientes</th><th>Promedio</th><th>Mínimo</th><th>Máximo</th><th>Nivel alto</th></tr>
+    {% for fila in Indicadores %}
+    <tr>
+      <td>{{ fila[1] }}</td>
+      <td>{{ fila[2] }}</td>
+      <td>{{ fila[3] }}</td>
+      <td>{{ fila[4] }}</td>
+      <td>{{ fila[5] }}</td>
+      <td>{{ fila[6] }}</td>
+      <td>{{ fila[7] }}</td>
+      <td>{{ fila[8] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% endif %}
+</section>
+
+<!-- SeriesEtl (armada en Flask con indicadores_etl, rol administrador): cuestionario[0], promedios[1] -->
+<script>
+  const areas = {{ Areas | tojson }};
+  Highcharts.chart('grafica_areas', {
+    chart: { type: 'column' },
+    title: { text: 'Casos, sesiones y objetivos por área' },
+    xAxis: { categories: areas.map(item => item[0]) },
+    yAxis: { title: { text: 'Cantidad' } },
+    exporting: { filename: 'alma_reporte_areas' },
+    series: [
+      { name: 'Casos activos', data: areas.map(item => item[2]) },
+      { name: 'Sesiones cerradas (90 días)', data: areas.map(item => item[3]) },
+      { name: 'Objetivos logrados', data: areas.map(item => item[5]) }
+    ]
+  });
+
+  Highcharts.chart('grafica_adherencia', {
+    chart: { type: 'bar' },
+    title: { text: 'Adherencia por área (%)' },
+    xAxis: { categories: areas.map(item => item[0]) },
+    yAxis: { title: { text: '%' }, max: 100 },
+    legend: { enabled: false },
+    exporting: { filename: 'alma_adherencia_areas' },
+    series: [{ name: 'Adherencia', data: areas.map(item => item[4]) }]
+  });
+
+  const ranking = {{ Ranking | tojson }};
+  Highcharts.chart('grafica_ranking', {
+    chart: { type: 'bar' },
+    title: { text: 'Sesiones cerradas por terapeuta (90 días)' },
+    xAxis: { categories: ranking.map(item => item[0] + '. ' + item[1]) },
+    yAxis: { title: { text: 'Sesiones' } },
+    legend: { enabled: false },
+    exporting: { filename: 'alma_ranking_terapeutas' },
+    series: [{ name: 'Sesiones cerradas', data: ranking.map(item => item[4]) }]
+  });
+
+  {% if Anonimizado %}
+  const enfoques = {{ Anonimizado | tojson }};
+  Highcharts.chart('grafica_enfoques', {
+    chart: { type: 'column' },
+    title: { text: 'Avance promedio de objetivos por enfoque (%)' },
+    xAxis: { categories: enfoques.map(item => item[0]) },
+    yAxis: { title: { text: '% de avance' } },
+    legend: { enabled: false },
+    exporting: { filename: 'alma_avance_enfoques' },
+    series: [{ name: 'Avance promedio', data: enfoques.map(item => item[4]) }]
+  });
+  {% endif %}
+
+  {% if Indicadores %}
+  const periodos = {{ Periodos | tojson }};
+  const seriesEtl = {{ SeriesEtl | tojson }};
+  Highcharts.chart('grafica_etl', {
+    chart: { type: 'line' },
+    title: { text: 'Puntuación promedio por trimestre (ETL)' },
+    xAxis: { categories: periodos },
+    yAxis: { title: { text: 'Puntuación promedio' } },
+    exporting: { filename: 'alma_indicadores_etl' },
+    series: seriesEtl.map(item => ({ name: item[0], data: item[1] }))
+  });
+  {% endif %}
+</script>
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

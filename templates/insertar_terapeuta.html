@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registrar terapeuta · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas" class="activo">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<h1>Registrar terapeuta</h1>
+
+<form id="formTerapeuta" action="/registra_terapeuta" method="POST" onsubmit="return validarTerapeuta()">
+<table class="tabla-form">
+  <tr>
+    <td><label for="nombres">Nombres</label></td>
+    <td><input type="text" id="nombres" name="nombres" maxlength="100" required></td>
+  </tr>
+  <tr>
+    <td><label for="apellidos">Apellidos</label></td>
+    <td><input type="text" id="apellidos" name="apellidos" maxlength="100" required></td>
+  </tr>
+  <tr>
+    <td><label for="cedula_profesional">Cédula profesional</label></td>
+    <td><input type="text" id="cedula_profesional" name="cedula_profesional" maxlength="50" required></td>
+  </tr>
+  <tr>
+    <td><label for="email">Email</label></td>
+    <td><input type="email" id="email" name="email" maxlength="150"></td>
+  </tr>
+  <tr>
+    <td><label for="telefono">Teléfono</label></td>
+    <td><input type="tel" id="telefono" name="telefono" maxlength="30"></td>
+  </tr>
+  <tr>
+    <td><label for="id_area">Área</label></td>
+    <td>
+      <select id="id_area" name="id_area" required>
+        <option value="">-- Seleccione --</option>
+        <!-- sp_obtenerareas (tabla areas, rol administrador): id[0], nombre[1] -->
+        {% for area in Areas %}
+        <option value="{{ area[0] }}">{{ area[1] }}</option>
+        {% endfor %}
+      </select>
+    </td>
+  </tr>
+  <tr>
+    <td></td>
+    <td><button type="submit">Registrar</button> <a class="boton secundario" href="/terapeutas">Cancelar</a></td>
+  </tr>
+</table>
+</form>
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

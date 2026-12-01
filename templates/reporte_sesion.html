@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sesión {{ Sesion[1] }} de {{ Sesion[12] }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/reporte.css') }}">
+</head>
+<body>
+<div class="hoja">
+  <div class="acciones">
+    <!-- sp_obtenersesion (tabla sesiones, rol terapeuta del caso): id[0], numero[1], fecha[2], duracion[4],
+         modalidad_texto[6], motivo[7], paciente[11], codigo[12], terapeuta[13] -->
+    <a href="/sesion/{{ Sesion[0] }}">Volver a la sesión</a>
+    <button type="button" onclick="window.print()">Descargar PDF</button>
+  </div>
+
+  <h1>Reporte de sesión</h1>
+  <p>
+    {{ Sesion[11] }} ({{ Sesion[12] }})<br>
+    Sesión {{ Sesion[1] }}, {{ Sesion[2] }}, {{ Sesion[4] }} min, {{ Sesion[6] }}<br>
+    Terapeuta: {{ Sesion[13] }}{% if Sesion[7] %}. Motivo: {{ Sesion[7] }}{% endif %}<br>
+    Generado el {{ Generado }}.
+  </p>
+
+  <h2>Nota</h2>
+  <!-- Resumen (coleccion resumenes de MongoDB, rol terapeuta del caso): texto, autor, fecha_aprobacion, editado -->
+  <p class="nota">{{ Resumen['texto'] }}</p>
+  <p>Aprobada por {{ Resumen['autor'] }} el {{ Resumen['fecha_aprobacion'] }}{% if Resumen['editado'] %}, con correcciones del terapeuta{% endif %}.</p>
+
+  <!-- sp_avanceobjetivos (funcion fn_avanceobjetivos, rol terapeuta del caso): descripcion[1], indicador[2],
+       valor_inicial[3], valor_meta[4], valor_actual[5], porcentaje[6] -->
+  {% if Objetivos %}
+  <h2>Avance de objetivos</h2>
+  <table>
+    <tr><th>Objetivo</th><th>Indicador</th><th>Inicial</th><th>Meta</th><th>Actual</th><th>Avance</th></tr>
+    {% for objetivo in Objetivos %}
+    <tr>
+      <td>{{ objetivo[1] }}</td>
+      <td>{{ objetivo[2] }}</td>
+      <td>{{ objetivo[3] }}</td>
+      <td>{{ objetivo[4] }}</td>
+      <td>{{ objetivo[5] if objetivo[5] is not none else '-' }}</td>
+      <td>{{ objetivo[6] }}%</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+</div>
+</body>
+</html>

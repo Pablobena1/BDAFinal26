@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auditoría · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria" class="activo">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<div class="encabezado">
+  <div>
+    <h1>Auditoría</h1>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-titulo">
+    <h2>Bitácora de la aplicación</h2>
+    <span class="nota">Últimos 200</span>
+  </div>
+  <form action="/auditoria" method="GET" class="filtros">
+    <select name="tabla">
+      <option value="">Todas las tablas y colecciones</option>
+      {% for tabla in Tablas %}
+      <option value="{{ tabla }}" {% if tabla == FiltroTabla %}selected{% endif %}>{{ tabla }}</option>
+      {% endfor %}
+    </select>
+    <select name="operacion">
+      <option value="">Todas las operaciones</option>
+      {% for operacion in Operaciones %}
+      <option value="{{ operacion }}" {% if operacion == FiltroOperacion %}selected{% endif %}>{{ operacion }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="secundario">Filtrar</button>
+    {% if FiltroTabla or FiltroOperacion %}<a href="/auditoria">Limpiar</a>{% endif %}
+  </form>
+
+  <!-- sp_obtenerbitacora (tabla bitacora, rol administrador): fecha[1], usuario[2], rol[3], tabla[4],
+       operacion[5], id_registro[6], detalle[7] -->
+  {% if not Movimientos %}
+  <p class="vacio">No hay movimientos.</p>
+  {% else %}
+  <div class="tabla-movil">
+  <table>
+    <tr><th>Fecha</th><th>Usuario</th><th>Rol</th><th>Tabla</th><th>Operación</th><th>Registro</th><th>Detalle</th></tr>
+    {% for movimiento in Movimientos %}
+    <tr>
+      <td class="sin-salto">{{ movimiento[1] }}</td>
+      <td>{{ movimiento[2] or '-' }}</td>
+      <td>{{ movimiento[3] or '-' }}</td>
+      <td>{{ movimiento[4] }}</td>
+      <td>{{ movimiento[5] }}</td>
+      <td>{{ movimiento[6] if movimiento[6] is not none else '-' }}</td>
+      <td>{{ movimiento[7] or '' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-titulo">
+    <h2>Cambios en entidades críticas</h2>
+  </div>
+  <p class="nota">Se registra cada alta, cambio o baja, aunque se haga fuera de la aplicación.</p>
+  <form action="/auditoria" method="GET" class="filtros">
+    <select name="tabla_auditoria">
+      <option value="">Todas las tablas</option>
+      {% for tabla in TablasAuditoria %}
+      <option value="{{ tabla }}" {% if tabla == FiltroAuditoria %}selected{% endif %}>{{ tabla }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="secundario">Filtrar</button>
+  </form>
+
+  <!-- sp_obtenerauditoria (tabla auditoria, rol administrador): fecha[1], tabla[2], operacion[3], usuario_bd[4],
+       datos_antes[5], datos_despues[6] -->
+  {% if not Cambios %}
+  <p class="vacio">Todavía no hay cambios registrados.</p>
+  {% else %}
+  <div class="tabla-movil">
+  <table>
+    <tr><th>Fecha</th><th>Tabla</th><th>Operación</th><th>Usuario BD</th><th>Datos</th></tr>
+    {% for cambio in Cambios %}
+    <tr>
+      <td class="sin-salto">{{ cambio[1] }}</td>
+      <td>{{ cambio[2] }}</td>
+      <td>{{ cambio[3] }}</td>
+      <td>{{ cambio[4] }}</td>
+      <td>
+        <details>
+          <summary>Ver antes y después</summary>
+          {% if cambio[5] %}<p class="nota"><b>Antes:</b> {{ cambio[5] }}</p>{% endif %}
+          {% if cambio[6] %}<p class="nota"><b>Después:</b> {{ cambio[6] }}</p>{% endif %}
+        </details>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% endif %}
+</section>
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editar paciente · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes" class="activo">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<!-- sp_obtenerpaciente (tabla pacientes, rol administrador y recepcion): id[0], nombres[1], apellidos[2],
+     nacimiento[3], genero[4], email[5], telefono[6], direccion[7], contacto_emergencia[8],
+     telefono_emergencia[9], codigo[11] -->
+<p class="migas"><a href="/pacientes">Pacientes</a> / {{ Paciente[11] }}</p>
+<h1>Editar datos de {{ Paciente[1] }} {{ Paciente[2] }}</h1>
+
+<form id="formPaciente" action="/actualizar" method="POST" onsubmit="return validarPaciente()">
+<input type="hidden" name="id_paciente" value="{{ Paciente[0] }}">
+<table class="tabla-form">
+  <tr>
+    <td><label for="nombres">Nombres</label></td>
+    <td><input type="text" id="nombres" name="nombres" value="{{ Paciente[1] }}" maxlength="100" required></td>
+  </tr>
+  <tr>
+    <td><label for="apellidos">Apellidos</label></td>
+    <td><input type="text" id="apellidos" name="apellidos" value="{{ Paciente[2] }}" maxlength="100" required></td>
+  </tr>
+  <tr>
+    <td><label for="fecha_nacimiento">Fecha de nacimiento</label></td>
+    <td><input type="date" id="fecha_nacimiento" name="fecha_nacimiento" value="{{ Paciente[3] }}" required></td>
+  </tr>
+  <tr>
+    <td><label for="genero">Género</label></td>
+    <td>
+      <select id="genero" name="genero">
+        <option value="">-- Seleccione --</option>
+        <option value="M" {% if Paciente[4] == 'M' %}selected{% endif %}>Masculino</option>
+        <option value="F" {% if Paciente[4] == 'F' %}selected{% endif %}>Femenino</option>
+        <option value="O" {% if Paciente[4] == 'O' %}selected{% endif %}>Otro</option>
+        <option value="NO_ESPECIFICADO" {% if Paciente[4] == 'NO_ESPECIFICADO' %}selected{% endif %}>No especificado</option>
+      </select>
+    </td>
+  </tr>
+  <tr>
+    <td><label for="email">Email</label></td>
+    <td><input type="email" id="email" name="email" value="{{ Paciente[5] or '' }}" maxlength="150"></td>
+  </tr>
+  <tr>
+    <td><label for="telefono">Teléfono</label></td>
+    <td><input type="tel" id="telefono" name="telefono" value="{{ Paciente[6] or '' }}" maxlength="30"></td>
+  </tr>
+  <tr>
+    <td><label for="direccion">Dirección</label></td>
+    <td><textarea id="direccion" name="direccion" rows="3">{{ Paciente[7] or '' }}</textarea></td>
+  </tr>
+  <tr>
+    <td><label for="contacto_emergencia">Contacto de emergencia</label></td>
+    <td><input type="text" id="contacto_emergencia" name="contacto_emergencia" value="{{ Paciente[8] or '' }}" maxlength="150"></td>
+  </tr>
+  <tr>
+    <td><label for="telefono_emergencia">Teléfono de emergencia</label></td>
+    <td><input type="tel" id="telefono_emergencia" name="telefono_emergencia" value="{{ Paciente[9] or '' }}" maxlength="30"></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td><button type="submit">Guardar</button> <a class="boton secundario" href="/expediente/{{ Paciente[0] }}">Cancelar</a></td>
+  </tr>
+</table>
+</form>
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

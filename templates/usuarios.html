@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Usuarios · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios" class="activo">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<div class="encabezado">
+  <div>
+    <h1>Usuarios</h1>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-titulo"><h2>Cuentas</h2></div>
+  <div class="tabla-movil">
+  <table>
+    <tr><th>Usuario</th><th>Rol</th><th>Terapeuta</th><th>Estado</th><th>Último acceso</th><th>Alta</th><th></th></tr>
+    <!-- sp_obtenerusuarios (tabla usuarios, rol administrador): id[0], usuario[1], rol[2], terapeuta[3], activo[4],
+         ultimo_acceso[5], alta[6] -->
+    {% for usuario in Usuarios %}
+    <tr>
+      <td>{{ usuario[1] }}</td>
+      <td>{{ usuario[2] }}</td>
+      <td>{{ usuario[3] or '-' }}</td>
+      <td>{% if usuario[4] %}<span class="insignia activo">Activo</span>{% else %}<span class="insignia no_asistio">Inactivo</span>{% endif %}</td>
+      <td class="sin-salto">{{ usuario[5] or '-' }}</td>
+      <td class="sin-salto">{{ usuario[6] }}</td>
+      <td>
+        {% if usuario[0] != session['id_usuario'] %}
+        <form action="/estado_usuario/{{ usuario[0] }}" method="POST" class="en-linea">
+          {% if usuario[4] %}
+          <input type="hidden" name="activo" value="no">
+          <button type="submit" class="chico secundario peligro">Desactivar</button>
+          {% else %}
+          <input type="hidden" name="activo" value="si">
+          <button type="submit" class="chico secundario">Activar</button>
+          {% endif %}
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-titulo"><h2>Cambiar contraseña</h2></div>
+  <form action="/contrasena_usuario" method="POST">
+  <table class="tabla-form">
+    <tr>
+      <td><label for="id_usuario">Usuario</label></td>
+      <td>
+        <select id="id_usuario" name="id_usuario" required>
+          {% for usuario in Usuarios %}
+          <option value="{{ usuario[0] }}">{{ usuario[1] }}</option>
+          {% endfor %}
+        </select>
+      </td>
+    </tr>
+    <tr>
+      <td><label for="nueva">Contraseña nueva</label></td>
+      <td><input type="password" id="nueva" name="contrasena" minlength="8" required></td>
+    </tr>
+    <tr>
+      <td><label for="nueva_confirmacion">Repetir contraseña</label></td>
+      <td><input type="password" id="nueva_confirmacion" name="confirmacion" minlength="8" required></td>
+    </tr>
+    <tr>
+      <td></td>
+      <td><button type="submit" class="secundario">Cambiar contraseña</button></td>
+    </tr>
+  </table>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-titulo"><h2>Crear usuario</h2></div>
+  <p class="nota">Un usuario con rol terapeuta se liga a un terapeuta activo que todavía no tenga cuenta. Los demás roles no se ligan.</p>
+  <form action="/registra_usuario" method="POST">
+  <table class="tabla-form">
+    <tr>
+      <td><label for="usuario">Usuario</label></td>
+      <td><input type="text" id="usuario" name="usuario" minlength="3" maxlength="50" required></td>
+    </tr>
+    <tr>
+      <td><label for="id_rol">Rol</label></td>
+      <td>
+        <select id="id_rol" name="id_rol" required>
+          <!-- sp_obtenerroles (tabla roles, rol administrador): id[0], nombre[1] -->
+          {% for rol in Roles %}
+          <option value="{{ rol[0] }}" {% if Seleccionado and rol[1] == 'terapeuta' %}selected{% endif %}>{{ rol[1] }}</option>
+          {% endfor %}
+        </select>
+      </td>
+    </tr>
+    <tr>
+      <td><label for="id_terapeuta">Terapeuta</label></td>
+      <td>
+        <select id="id_terapeuta" name="id_terapeuta">
+          <option value="">(ninguno, para administrador o recepción)</option>
+          <!-- sp_terapeutassinusuario (tabla terapeutas, rol administrador): id[0], nombre[1] -->
+          {% for terapeuta in SinUsuario %}
+          <option value="{{ terapeuta[0] }}" {% if Seleccionado == terapeuta[0]|string %}selected{% endif %}>{{ terapeuta[1] }}</option>
+          {% endfor %}
+        </select>
+      </td>
+    </tr>
+    <tr>
+      <td><label for="contrasena">Contraseña</label></td>
+      <td><input type="password" id="contrasena" name="contrasena" minlength="8" required></td>
+    </tr>
+    <tr>
+      <td><label for="confirmacion">Repetir contraseña</label></td>
+      <td><input type="password" id="confirmacion" name="confirmacion" minlength="8" required></td>
+    </tr>
+    <tr>
+      <td></td>
+      <td><button type="submit">Crear usuario</button></td>
+    </tr>
+  </table>
+  </form>
+</section>
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

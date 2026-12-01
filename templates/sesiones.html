@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agenda · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones" class="activo">Agenda</a></li>
+    <li><a href="/pacientes">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<div class="encabezado">
+  <div>
+    <h1>{% if session['rol'] == 'terapeuta' %}Mi agenda{% else %}Agenda{% endif %}</h1>
+  </div>
+  {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+  <div class="acciones">
+    <a class="boton secundario" href="/reporte_mes">Reporte del mes</a>
+    <a class="boton" href="/insertar_sesion">+ Programar sesión</a>
+  </div>
+  {% endif %}
+</div>
+
+<form action="/sesiones" method="GET" class="filtros">
+  <select name="estado">
+    <option value="">Todos los estados</option>
+    <!-- sp_obtenerestadossesion (tabla estados_sesion): valor[0], texto[1] -->
+    {% for estado in Estados %}
+    <option value="{{ estado[0] }}" {% if FiltroEstado == estado[0] %}selected{% endif %}>{{ estado[1] }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="secundario">Filtrar</button>
+  {% if FiltroEstado %}<a href="/sesiones">Limpiar</a>{% endif %}
+  <span class="nota">Desde hace 90 días</span>
+</form>
+
+<!-- sp_obtenersesiones (tabla sesiones): id[0], fecha[1], codigo[2], paciente[3], terapeuta[4], numero[5],
+     modalidad[6], estado[7], id_paciente[8], estado_texto[9] -->
+{% if not Sesiones %}
+<p class="vacio">No hay sesiones con estos filtros.</p>
+{% else %}
+<div class="tabla-movil">
+<table>
+  <tr>
+    <th>Fecha</th>
+    <th>Paciente</th>
+    <th>Terapeuta</th>
+    <th>Sesión</th>
+    <th>Modalidad</th>
+    <th>Estado</th>
+  </tr>
+  {% for sesion in Sesiones %}
+  <tr>
+    <td class="sin-salto">{{ sesion[1] }}</td>
+    <td><a href="/expediente/{{ sesion[8] }}" title="{{ sesion[2] }}">{{ sesion[3] }}</a></td>
+    <td>{{ sesion[4] }}</td>
+    <td class="sin-salto"><a href="/sesion/{{ sesion[0] }}">Sesión {{ sesion[5] }}</a></td>
+    <td>{{ sesion[6] }}</td>
+    <td><span class="insignia {{ sesion[7] }}">{{ sesion[9] }}</span></td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% endif %}
+
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pacientes · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes" class="activo">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<div class="encabezado">
+  <div>
+    <h1>{% if session['rol'] == 'terapeuta' %}Mis pacientes{% else %}Pacientes{% endif %}</h1>
+  </div>
+  {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+  <div class="acciones">
+    <a class="boton" href="/insertar">+ Registrar paciente</a>
+  </div>
+  {% endif %}
+</div>
+
+<form action="/pacientes" method="GET" class="filtros">
+  <input type="text" name="q" value="{{ Busqueda }}" maxlength="100" placeholder="Nombre o código">
+  <button type="submit" class="secundario">Buscar</button>
+  {% if Busqueda %}<a href="/pacientes">Limpiar</a>{% endif %}
+</form>
+
+<!-- sp_obtenerpacientes (tabla pacientes): id[0], codigo[1], nombres[2], apellidos[3], edad[5], genero[6],
+     telefono[7], estado[8], terapeuta[9], estado_texto[10] -->
+{% if not Pacientes %}
+<p class="vacio">{% if Busqueda %}No hay pacientes que coincidan con la búsqueda.{% else %}No hay pacientes registrados.{% endif %}</p>
+{% else %}
+<div class="tabla-movil">
+
+<table>
+  <tr>
+    <th>Paciente</th>
+    <th>Código</th>
+    <th>Edad</th>
+    <th>Género</th>
+    <th>Teléfono</th>
+    <th>Terapeuta</th>
+    <th>Estado</th>
+    <th></th>
+  </tr>
+  {% for paciente in Pacientes %}
+  <tr>
+    <td><a href="/expediente/{{ paciente[0] }}">{{ paciente[2] }} {{ paciente[3] }}</a></td>
+    <td class="sin-salto nota">{{ paciente[1] }}</td>
+    <td>{{ paciente[5] }}</td>
+    <td>{{ paciente[6] or '' }}</td>
+    <td class="sin-salto">{{ paciente[7] or '' }}</td>
+    <td>{{ paciente[9] or '' }}</td>
+    <td><span class="insignia {{ paciente[8] }}">{{ paciente[10] }}</span></td>
+    <td class="sin-salto">
+      {% if (session['rol'] == 'administrador' or session['rol'] == 'recepcion') and paciente[8] == 'activo' %}
+      <a href="/editar/{{ paciente[0] }}">Editar</a>
+      <form action="/baja_paciente/{{ paciente[0] }}" method="POST" class="en-linea"
+            onsubmit="return confirm('El paciente quedará inactivo, se cerrará su caso y se cancelarán sus sesiones futuras. ¿Dar de baja?')">
+        <button type="submit" class="enlace peligro">Dar de baja</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% endif %}
+
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reporte de {{ Resumen[0] if Resumen else Periodo }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/reporte.css') }}">
+  <script src="https://code.highcharts.com/highcharts.js"></script>
+  <script src="https://code.highcharts.com/modules/exporting.js"></script>
+</head>
+<body>
+<div class="hoja">
+  <div class="acciones">
+    {% for mensaje in get_flashed_messages() %}
+    <p>{{ mensaje }}</p>
+    {% endfor %}
+    <a href="/">Inicio</a>
+    <form action="/reporte_mes" method="GET">
+      <input type="month" name="periodo" value="{{ Periodo }}" required>
+      <button type="submit">Ver mes</button>
+    </form>
+    <button type="button" onclick="window.print()">Descargar PDF</button>
+  </div>
+
+  <!-- sp_resumenmes (tablas sesiones, pacientes y objetivos, rol administrador y recepcion): mes[0], sesiones[1],
+       cerradas[2], no_asistio[3], canceladas[4], pacientes_atendidos[5], pacientes_nuevos[6],
+       objetivos_logrados[7] -->
+  <h1>Reporte de {{ Resumen[0] if Resumen else Periodo }}</h1>
+  <p>Generado el {{ Generado }}.</p>
+
+  {% if Resumen %}
+  <table class="corta">
+    <tr><td>Sesiones</td><td>{{ Resumen[1] }}</td></tr>
+    <tr><td>Cerradas</td><td>{{ Resumen[2] }}</td></tr>
+    <tr><td>No asistió</td><td>{{ Resumen[3] }}</td></tr>
+    <tr><td>Canceladas</td><td>{{ Resumen[4] }}</td></tr>
+    <tr><td>Pacientes atendidos</td><td>{{ Resumen[5] }}</td></tr>
+    <tr><td>Pacientes nuevos</td><td>{{ Resumen[6] }}</td></tr>
+    <tr><td>Objetivos logrados</td><td>{{ Resumen[7] }}</td></tr>
+  </table>
+  {% endif %}
+
+  <h2>Sesiones por terapeuta</h2>
+  <!-- sp_reportemes (tabla temporal tmp_reporte_mes, rol administrador y recepcion): terapeuta[0], area[1],
+       sesiones[2], cerradas[3], no_asistio[4], canceladas[5], adherencia[6] -->
+  {% if not Terapeutas %}
+  <p>No hubo sesiones en este mes.</p>
+  {% else %}
+  <table>
+    <tr><th>Terapeuta</th><th>Área</th><th>Sesiones</th><th>Cerradas</th><th>No asistió</th><th>Canceladas</th><th>Adherencia</th></tr>
+    {% for fila in Terapeutas %}
+    <tr>
+      <td>{{ fila[0] }}</td>
+      <td>{{ fila[1] }}</td>
+      <td>{{ fila[2] }}</td>
+      <td>{{ fila[3] }}</td>
+      <td>{{ fila[4] }}</td>
+      <td>{{ fila[5] }}</td>
+      <td>{% if fila[6] is not none %}{{ fila[6] }}%{% else %}-{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p>Adherencia: sesiones cerradas entre las sesiones del mes que ya pasaron y no se cancelaron.</p>
+  <div id="grafica_mes" class="grafica"></div>
+  {% endif %}
+
+</div>
+
+{% if Terapeutas %}
+<script>
+  const terapeutas = {{ Terapeutas | tojson }};
+  Highcharts.chart('grafica_mes', {
+    chart: { type: 'column' },
+    title: { text: 'Sesiones por terapeuta' },
+    xAxis: { categories: terapeutas.map(item => item[0]) },
+    yAxis: { title: { text: 'Sesiones' } },
+    exporting: { filename: 'alma_reporte_{{ Periodo }}' },
+    series: [
+      { name: 'Cerradas', data: terapeutas.map(item => item[3]) },
+      { name: 'No asistió', data: terapeutas.map(item => item[4]) },
+      { name: 'Canceladas', data: terapeutas.map(item => item[5]) }
+    ]
+  });
+</script>
+{% endif %}
+</body>
+</html>

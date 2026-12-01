@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reasignar terapeuta · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes" class="activo">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<div class="encabezado">
+  <div>
+    <!-- sp_obtenerpaciente (tabla pacientes, rol administrador y recepcion): id[0], nombres[1], apellidos[2],
+         codigo[11], id_terapeuta[12], terapeuta[13] -->
+    <p class="migas"><a href="/pacientes">Pacientes</a> / <a href="/expediente/{{ Paciente[0] }}">{{ Paciente[11] }}</a></p>
+    <h1>Reasignar terapeuta</h1>
+    <p class="subtitulo">{{ Paciente[1] }} {{ Paciente[2] }} · {% if Paciente[13] %}Atiende {{ Paciente[13] }}{% else %}Sin terapeuta asignado{% endif %}</p>
+  </div>
+</div>
+
+<section class="panel">
+  <p class="nota">Al reasignar se cierra el caso actual: sus sesiones futuras se cancelan y sus planes se cierran.
+  El nuevo terapeuta empieza un caso nuevo y crea su propio plan. El historial se conserva.</p>
+  <form action="/registra_reasignacion" method="POST"
+        onsubmit="return confirm('Se cerrará el caso actual y se abrirá uno nuevo. ¿Continuar?')">
+  <input type="hidden" name="id_paciente" value="{{ Paciente[0] }}">
+  <table class="tabla-form">
+    <tr>
+      <td><label for="id_terapeuta">Nuevo terapeuta</label></td>
+      <td>
+        <select id="id_terapeuta" name="id_terapeuta" required>
+          <option value="">-- Seleccione --</option>
+          <!-- sp_obtenerterapeutas (vista v_terapeutas, rol administrador y recepcion): id[0], area[6],
+               nombre_completo[10] -->
+          {% for terapeuta in Terapeutas %}
+          {% if terapeuta[0] != Paciente[12] %}
+          <option value="{{ terapeuta[0] }}">{{ terapeuta[10] }} ({{ terapeuta[6] }})</option>
+          {% endif %}
+          {% endfor %}
+        </select>
+      </td>
+    </tr>
+    <tr>
+      <td><label for="motivo">Motivo del cambio</label></td>
+      <td><input type="text" id="motivo" name="motivo" maxlength="200" required></td>
+    </tr>
+    <tr>
+      <td></td>
+      <td><button type="submit">Reasignar</button> <a class="boton secundario" href="/expediente/{{ Paciente[0] }}">Cancelar</a></td>
+    </tr>
+  </table>
+  </form>
+</section>
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

@@ -1,0 +1,40 @@
+/* Hojas de reporte para imprimir o guardar como PDF */
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  color: #000;
+  margin: 0;
+}
+
+.hoja {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+h1 { font-size: 18px; margin: 0 0 8px; }
+h2 { font-size: 13px; margin: 24px 0 8px; }
+p { margin: 0 0 8px; line-height: 1.4; }
+
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: 4px 12px 4px 0; border-bottom: 1px solid #ccc; }
+th { border-bottom: 1px solid #000; }
+table.corta { width: auto; }
+
+.nota { white-space: pre-line; }
+
+.acciones { margin-bottom: 24px; }
+.acciones form { display: inline; }
+
+.grafica { margin-top: 16px; }
+.grafica .highcharts-container { color-scheme: light; }
+
+/* Al imprimir se ocultan los botones y la grafica se ajusta a la hoja */
+@media print {
+  .acciones { display: none; }
+  .hoja { max-width: none; padding: 0; }
+  tr { break-inside: avoid; }
+  .grafica .highcharts-container { width: 100% !important; height: auto !important; }
+  .grafica svg { width: 100%; height: auto; }
+  .highcharts-exporting-group { display: none; }
+}

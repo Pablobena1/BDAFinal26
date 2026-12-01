@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consultas · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas" class="activo">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<div class="encabezado">
+  <div>
+    <h1>Consultas</h1>
+  </div>
+</div>
+
+<div class="consultas">
+  <nav class="indice">
+    <!-- CONSULTAS (lista en app.py, rol administrador): vista[0], titulo[2], explicacion[3], columnas[4] -->
+    {% for consulta in Consultas %}
+    <a href="/consultas?v={{ consulta[0] }}" {% if consulta[0] == Consulta[0] %}class="activo"{% endif %}>
+      {{ consulta[2] }}
+    </a>
+    {% endfor %}
+  </nav>
+
+  <section class="panel resultado">
+    <h2>{{ Consulta[2] }}</h2>
+    <p>{{ Consulta[3] }}</p>
+    <div class="tabla-movil">
+    <table class="lista">
+      <tr>
+        {% for columna in Consulta[4] %}<th>{{ columna }}</th>{% endfor %}
+      </tr>
+      <!-- sp_consultavista (la vista elegida en el menu, rol administrador): cada vista tiene sus columnas,
+           los titulos salen de columnas[4] de CONSULTAS -->
+      {% for fila in Filas %}
+      <tr>
+        {% for valor in fila %}<td>{% if valor != None %}{{ valor }}{% endif %}</td>{% endfor %}
+      </tr>
+      {% endfor %}
+    </table>
+    </div>
+  </section>
+</div>
+
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

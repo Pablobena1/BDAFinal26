@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aplicar cuestionario · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones" class="activo">Agenda</a></li>
+    <li><a href="/pacientes">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<div class="encabezado">
+  <div>
+    <!-- sp_obtenersesion (tabla sesiones, rol terapeuta del caso): id[0], numero[1], paciente[11] -->
+    <p class="migas"><a href="/sesiones">Agenda</a> / <a href="/sesion/{{ Sesion[0] }}">Sesión {{ Sesion[1] }} de {{ Sesion[11] }}</a></p>
+    <!-- Cuestionario (coleccion cuestionarios de MongoDB, rol terapeuta del caso): nombre, version, num_preguntas,
+         etiquetas, aviso, clave -->
+    <h1>{{ Cuestionario['nombre'] }}</h1>
+    <p class="subtitulo">Versión {{ Cuestionario['version'] }} · {{ Cuestionario['num_preguntas'] }} preguntas · {{ Cuestionario['etiquetas'] }}</p>
+  </div>
+</div>
+
+<p class="nota">{{ Cuestionario['aviso'] }}</p>
+
+<form action="/registra_aplicacion/{{ Sesion[0] }}" method="POST" class="panel">
+<input type="hidden" name="clave" value="{{ Cuestionario['clave'] }}">
+<table class="tabla-form">
+  <!-- Preguntas (armada en Flask con el cuestionario de MongoDB, rol terapeuta del caso): numero[0], texto[1] -->
+  {% for pregunta in Preguntas %}
+  <tr>
+    <td><label for="p{{ pregunta[0] }}">{{ pregunta[0] }}. {{ pregunta[1] }}</label></td>
+    <td>
+      <select id="p{{ pregunta[0] }}" name="p{{ pregunta[0] }}" required>
+        <option value="">-</option>
+        {% for opcion in Opciones %}
+        <option value="{{ opcion }}">{{ opcion }}</option>
+        {% endfor %}
+      </select>
+    </td>
+  </tr>
+  {% endfor %}
+  <tr>
+    <td></td>
+    <td><button type="submit">Guardar respuestas</button> <a href="/sesion/{{ Sesion[0] }}">Cancelar</a></td>
+  </tr>
+</table>
+</form>
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

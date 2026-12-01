@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plan terapéutico · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes" class="activo">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<div class="encabezado">
+  <div>
+    <!-- sp_obtenerplan (tabla planes_terapeuticos): id[0], objetivo_general[1], enfoque[2], inicio[3], estado[5],
+         estado_texto[6], id_paciente[7], codigo[8], paciente[9], terapeuta[11], revision[13] -->
+    <p class="migas"><a href="/pacientes">Pacientes</a> / <a href="/expediente/{{ Plan[7] }}">{{ Plan[8] }}</a></p>
+    <h1>Plan terapéutico <span class="insignia {{ Plan[5] }}">{{ Plan[6] }}</span></h1>
+    <p class="subtitulo">{{ Plan[9] }} · con {{ Plan[11] }} · desde el {{ Plan[3] }}</p>
+  </div>
+  {% if PuedeEditar %}
+  <div class="acciones">
+    <a class="boton secundario" href="/editar_plan/{{ Plan[0] }}">Editar plan</a>
+    <form action="/estado_plan/{{ Plan[0] }}" method="POST" class="en-linea">
+      <select name="estado">
+        <!-- sp_obtenerestadosplan (tabla estados_plan, rol terapeuta del caso): valor[0], texto[1] -->
+        {% for estado in Estados %}
+        {% if estado[0] != 'cerrado' %}
+        <option value="{{ estado[0] }}" {% if estado[0] == Plan[5] %}selected{% endif %}>{{ estado[1] }}</option>
+        {% endif %}
+        {% endfor %}
+      </select>
+      <button type="submit" class="secundario">Cambiar estado</button>
+    </form>
+    <form action="/estado_plan/{{ Plan[0] }}" method="POST" class="en-linea"
+          onsubmit="return confirm('Un plan cerrado ya no se puede modificar ni recibir avances. ¿Cerrar el plan?')">
+      <input type="hidden" name="estado" value="cerrado">
+      <button type="submit" class="secundario peligro">Cerrar plan</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<section class="panel">
+  <div class="panel-titulo"><h2>Datos del plan</h2></div>
+  <table class="tabla-form">
+    <tr><td>Objetivo general</td><td>{{ Plan[1] }}</td></tr>
+    <tr><td>Enfoque</td><td>{{ Plan[2] or '-' }}</td></tr>
+    <tr><td>Fecha de inicio</td><td>{{ Plan[3] }}</td></tr>
+    <tr><td>Fecha de revisión</td><td>{{ Plan[13] }}</td></tr>
+  </table>
+</section>
+
+<section class="panel">
+  <div class="panel-titulo">
+    <h2>Objetivos</h2>
+    {% if PuedeEditar %}<a class="boton" href="/insertar_objetivo/{{ Plan[0] }}">Agregar objetivo</a>{% endif %}
+  </div>
+  <!-- sp_obtenerobjetivos (tabla objetivos): id[0], descripcion[1], indicador[2], valor_inicial[3], valor_meta[4],
+       valor_actual[5], porcentaje[6], fecha_objetivo[7], estado[8], estado_texto[9], avances[10] -->
+  {% if not Objetivos %}
+  <p class="vacio">El plan todavía no tiene objetivos.</p>
+  {% else %}
+  <div class="tabla-movil">
+  <table>
+    <tr><th>Objetivo</th><th>Indicador</th><th>Inicial</th><th>Meta</th><th>Actual</th><th>Avance</th><th>Fecha objetivo</th><th>Estado</th>{% if PuedeEditar %}<th></th>{% endif %}</tr>
+    {% for objetivo in Objetivos %}
+    <tr>
+      <td>{{ objetivo[1] }}</td>
+      <td>{{ objetivo[2] }}</td>
+      <td>{{ objetivo[3] }}</td>
+      <td>{{ objetivo[4] }}</td>
+      <td>{{ objetivo[5] if objetivo[5] is not none else '-' }}</td>
+      <td class="sin-salto">{{ objetivo[6] }}% <span class="nota">({{ objetivo[10] }} {% if objetivo[10] == 1 %}avance{% else %}avances{% endif %})</span></td>
+      <td class="sin-salto">{{ objetivo[7] or '-' }}</td>
+      <td><span class="insignia {{ objetivo[8] }}">{{ objetivo[9] }}</span></td>
+      {% if PuedeEditar %}
+      <td class="sin-salto">
+        {% if objetivo[8] in ['pendiente', 'en_progreso'] %}
+        <a href="/editar_objetivo/{{ objetivo[0] }}">Editar</a>
+        <form action="/descarta_objetivo/{{ objetivo[0] }}" method="POST" class="en-linea"
+              onsubmit="return confirm('El objetivo quedará descartado y ya no recibirá avances. ¿Descartar?')">
+          <input type="hidden" name="id_plan" value="{{ Plan[0] }}">
+          <button type="submit" class="secundario peligro">Descartar</button>
+        </form>
+        {% endif %}
+      </td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  <p class="nota">Los avances se registran desde el <a href="/expediente/{{ Plan[7] }}">expediente</a>.</p>
+  {% endif %}
+</section>
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

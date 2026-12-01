@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editar objetivo · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones">Agenda</a></li>
+    <li><a href="/pacientes" class="activo">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<!-- sp_obtenerobjetivo (tabla objetivos, rol terapeuta del caso): id[0], id_plan[1], descripcion[2],
+     indicador[3], valor_inicial[4], valor_meta[5], valor_actual[6], fecha_objetivo[7], id_paciente[9],
+     codigo[10] -->
+<p class="migas"><a href="/pacientes">Pacientes</a> / <a href="/expediente/{{ Objetivo[9] }}">{{ Objetivo[10] }}</a> / <a href="/plan/{{ Objetivo[1] }}">Plan</a></p>
+<h1>Editar objetivo</h1>
+<p class="nota">El valor inicial ({{ Objetivo[4] }}) no se edita: es la línea base contra la que se mide el avance.
+{% if Objetivo[6] is not none %}Valor actual: {{ Objetivo[6] }}.{% endif %}</p>
+
+<form id="formObjetivo" action="/actualizar_objetivo" method="POST">
+<input type="hidden" name="id_objetivo" value="{{ Objetivo[0] }}">
+<input type="hidden" name="id_plan" value="{{ Objetivo[1] }}">
+<table class="tabla-form">
+  <tr>
+    <td><label for="descripcion">Descripción</label></td>
+    <td><input type="text" id="descripcion" name="descripcion" value="{{ Objetivo[2] }}" maxlength="300" required></td>
+  </tr>
+  <tr>
+    <td><label for="indicador">Indicador</label></td>
+    <td><input type="text" id="indicador" name="indicador" value="{{ Objetivo[3] }}" maxlength="150" required></td>
+  </tr>
+  <tr>
+    <td><label for="valor_meta">Meta</label></td>
+    <td><input type="number" id="valor_meta" name="valor_meta" value="{{ Objetivo[5] }}" step="0.1" min="0" required></td>
+  </tr>
+  <tr>
+    <td><label for="fecha_objetivo">Fecha objetivo</label></td>
+    <td><input type="date" id="fecha_objetivo" name="fecha_objetivo" value="{{ Objetivo[7] or '' }}"></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td><button type="submit">Guardar</button> <a class="boton secundario" href="/plan/{{ Objetivo[1] }}">Cancelar</a></td>
+  </tr>
+</table>
+</form>
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

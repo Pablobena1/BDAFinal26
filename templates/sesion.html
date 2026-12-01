@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sesión {{ Sesion[1] }} de {{ Sesion[11] }} · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones" class="activo">Agenda</a></li>
+    <li><a href="/pacientes">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<div class="encabezado">
+  <div>
+    <!-- sp_obtenersesion (tabla sesiones): id[0], numero[1], fecha[2], fecha_input[3], duracion[4], modalidad[5],
+         modalidad_texto[6], motivo[7], estado[8], estado_texto[9], id_paciente[10], paciente[11], codigo[12],
+         terapeuta[13], id_terapeuta[14], observaciones[15], proxima_accion[16] -->
+    <p class="migas"><a href="/sesiones">Agenda</a> / <a href="/expediente/{{ Sesion[10] }}">{{ Sesion[11] }}</a></p>
+    <h1>Sesión {{ Sesion[1] }} <span class="insignia {{ Sesion[8] }}">{{ Sesion[9] }}</span></h1>
+    <p class="subtitulo">{{ Sesion[2] }} · {{ Sesion[4] }} min · {{ Sesion[6] }} · con {{ Sesion[13] }}</p>
+  </div>
+  {% if Sesion[8] != 'cerrada' and (session['rol'] != 'terapeuta' or Sesion[14] == session['id_terapeuta']) %}
+  <div class="acciones">
+    <form action="/estado_sesion/{{ Sesion[0] }}" method="POST" class="en-linea">
+      <select name="estado">
+        <!-- sp_obtenerestadossesion (tabla estados_sesion): valor[0], texto[1] -->
+        {% for estado in Estados %}
+        <option value="{{ estado[0] }}" {% if estado[0] == Sesion[8] %}selected{% endif %}>{{ estado[1] }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Cambiar estado</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<section class="panel">
+  <div class="panel-titulo"><h2>Datos de la sesión</h2></div>
+  {% if Sesion[8] != 'cerrada' and (session['rol'] == 'administrador' or session['rol'] == 'recepcion') %}
+  <form action="/actualizar_sesion" method="POST">
+  <input type="hidden" name="id_sesion" value="{{ Sesion[0] }}">
+  <table class="tabla-form">
+    <tr>
+      <td><label for="fecha_hora">Fecha y hora</label></td>
+      <td><input type="datetime-local" id="fecha_hora" name="fecha_hora" value="{{ Sesion[3] }}" required></td>
+    </tr>
+    <tr>
+      <td><label for="duracion_min">Duración (min)</label></td>
+      <td><input type="number" id="duracion_min" name="duracion_min" value="{{ Sesion[4] }}" min="15" max="180" required></td>
+    </tr>
+    <tr>
+      <td><label for="modalidad">Modalidad</label></td>
+      <td>
+        <select id="modalidad" name="modalidad">
+          <!-- sp_obtenermodalidades (tabla modalidades, rol administrador y recepcion): valor[0], texto[1] -->
+          {% for modalidad in Modalidades %}
+          <option value="{{ modalidad[0] }}" {% if modalidad[0] == Sesion[5] %}selected{% endif %}>{{ modalidad[1] }}</option>
+          {% endfor %}
+        </select>
+      </td>
+    </tr>
+    <tr>
+      <td><label for="motivo">Motivo</label></td>
+      <td><input type="text" id="motivo" name="motivo" value="{{ Sesion[7] or '' }}" maxlength="200"></td>
+    </tr>
+    <tr>
+      <td></td>
+      <td><button type="submit">Guardar cambios</button></td>
+    </tr>
+  </table>
+  </form>
+  {% else %}
+  {% if Sesion[8] == 'cerrada' %}
+  <p class="nota">La sesión está cerrada: sus datos ya no se pueden modificar.</p>
+  {% endif %}
+  <table class="tabla-form">
+    <tr><td>Paciente</td><td>{{ Sesion[12] }} · {{ Sesion[11] }}</td></tr>
+    <tr><td>Motivo</td><td>{{ Sesion[7] or '-' }}</td></tr>
+  </table>
+  {% endif %}
+</section>
+
+{% if not Clinico %}
+<p class="nota">Las actividades, acuerdos, cuestionarios y la nota de la sesión solo los ve el terapeuta asignado.</p>
+{% else %}
+{% if not PuedeEscribir and Sesion[8] != 'cerrada' %}
+<p class="nota">Para registrar actividades, acuerdos, cuestionarios o la nota, cambia la sesión a "En curso".
+Para cerrarla, la nota SOAP debe estar aprobada.</p>
+{% endif %}
+
+<div class="columnas">
+<section class="panel">
+  <div class="panel-titulo">
+    <h2>Actividades realizadas</h2>
+  </div>
+  <!-- sp_obteneractividades (tabla actividades_sesion, rol terapeuta del caso): descripcion[1], indicador[2] -->
+  {% if not Actividades %}
+  <p class="vacio">Sin actividades registradas.</p>
+  {% else %}
+  <table class="lista">
+    {% for actividad in Actividades %}
+    <tr>
+      <td>{{ actividad[1] }}</td>
+      <td class="nota">{{ actividad[2] or '' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% if PuedeEscribir %}
+  <form action="/registra_actividad/{{ Sesion[0] }}" method="POST">
+    <input type="text" name="descripcion" maxlength="300" placeholder="Actividad realizada" required>
+    <select name="id_objetivo">
+      <option value="">(sin objetivo)</option>
+      <!-- sp_avanceobjetivos (funcion fn_avanceobjetivos, rol terapeuta del caso): id[0], indicador[2] -->
+      {% for objetivo in Objetivos %}
+      <option value="{{ objetivo[0] }}">{{ objetivo[2] }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="secundario">Agregar actividad</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-titulo">
+    <h2>Acuerdos</h2>
+  </div>
+  <!-- sp_obteneracuerdos (tabla acuerdos, rol terapeuta del caso): descripcion[1], fecha_limite[2],
+       estado_texto[4] -->
+  {% if not Acuerdos %}
+  <p class="vacio">Sin acuerdos en esta sesión.</p>
+  {% else %}
+  <table class="lista">
+    {% for acuerdo in Acuerdos %}
+    <tr>
+      <td>{{ acuerdo[1] }}</td>
+      <td class="sin-salto nota">{% if acuerdo[2] %}límite {{ acuerdo[2] }}{% endif %}</td>
+      <td>{{ acuerdo[4] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% if PuedeEscribir %}
+  <form action="/registra_acuerdo/{{ Sesion[0] }}" method="POST">
+    <input type="text" name="descripcion" maxlength="300" placeholder="Tarea o acuerdo" required>
+    <input type="date" name="fecha_limite" min="{{ Hoy }}" title="Fecha límite (opcional)">
+    <button type="submit" class="secundario">Agregar acuerdo</button>
+  </form>
+  {% endif %}
+</section>
+</div>
+
+<section class="panel">
+  <div class="panel-titulo">
+    <h2>Cuestionarios de esta sesión</h2>
+  </div>
+  <!-- Aplicaciones (coleccion aplicaciones de MongoDB, rol terapeuta del caso): cuestionario, puntuacion,
+       resultado, fecha, responsable -->
+  {% if not Aplicaciones %}
+  <p class="vacio">No se aplicaron cuestionarios en esta sesión.</p>
+  {% else %}
+  <table class="lista">
+    {% for aplicacion in Aplicaciones %}
+    <tr>
+      <td>{{ aplicacion['cuestionario'] }}</td>
+      <td>{{ aplicacion['puntuacion'] }} puntos</td>
+      <td>nivel {{ aplicacion['resultado'] }}</td>
+      <td class="nota">{{ aplicacion['fecha'] }} · {{ aplicacion['responsable'] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% if PuedeEscribir %}
+  <form action="/aplicar/{{ Sesion[0] }}" method="GET" class="filtros">
+    <select name="clave">
+      <!-- Cuestionarios (coleccion cuestionarios de MongoDB, rol terapeuta del caso): clave, nombre -->
+      {% for cuestionario in Cuestionarios %}
+      <option value="{{ cuestionario['clave'] }}">{{ cuestionario['nombre'] }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Aplicar cuestionario</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-titulo">
+    <h2>Nota de la sesión (SOAP)</h2>
+  </div>
+  {% if Sesion[15] %}
+  <p class="nota">Observaciones guardadas en la sesión: {{ Sesion[15] }}{% if Sesion[16] %} · Próxima acción: {{ Sesion[16] }}{% endif %}</p>
+  {% endif %}
+  <!-- Resumen (coleccion resumenes de MongoDB, rol terapeuta del caso): estado, autor, fecha_creacion, editado,
+       versiones, fecha_aprobacion, texto, transcripcion -->
+  {% if Resumen %}
+  <p>
+    <span class="insignia {% if Resumen['estado'] == 'aprobado' %}logrado{% else %}en_progreso{% endif %}">{{ Resumen['estado'] }}</span>
+    <span class="nota">Generada por {{ Resumen['autor'] }} el {{ Resumen['fecha_creacion'] }}
+    {% if Resumen['editado'] %} · corregida por el terapeuta{% else %} · sin cambios al borrador automático{% endif %}
+    {% if Resumen['versiones'] %} · {{ Resumen['versiones'] | length }} versión(es) anterior(es) en el historial{% endif %}
+    {% if Resumen['fecha_aprobacion'] %} · aprobada el {{ Resumen['fecha_aprobacion'] }}{% endif %}</span>
+  </p>
+  {% if PuedeEscribir and Resumen['estado'] == 'borrador' %}
+  <form action="/actualiza_resumen/{{ Sesion[0] }}" method="POST">
+    <textarea name="texto" rows="12" maxlength="6000" required>{{ Resumen['texto'] }}</textarea>
+    <button type="submit" class="secundario">Guardar correcciones</button>
+  </form>
+  <form action="/aprueba_resumen/{{ Sesion[0] }}" method="POST" class="en-linea"
+        onsubmit="return confirm('Una nota aprobada ya no se puede modificar. ¿Aprobar?')">
+    <button type="submit">Aprobar nota</button>
+  </form>
+  {% else %}
+  <p class="resumen">{{ Resumen['texto'] }}</p>
+  {% endif %}
+  {% if Resumen['estado'] == 'aprobado' %}
+  <p><a class="boton secundario" href="/reporte_sesion/{{ Sesion[0] }}">Reporte de la sesión (PDF)</a></p>
+  {% endif %}
+  {% if Resumen['transcripcion'] %}
+  <details>
+    <summary>Ver la transcripción</summary>
+    <p class="resumen">{{ Resumen['transcripcion'] }}</p>
+  </details>
+  {% endif %}
+
+  {% elif PuedeEscribir %}
+  <p class="nota">Registra primero las actividades, los acuerdos y los cuestionarios. El sistema arma un borrador
+  SOAP con esos datos, la transcripción y tu observación. Después lo puedes corregir y aprobar.</p>
+  <form action="/registra_resumen/{{ Sesion[0] }}" method="POST">
+  <table class="tabla-form">
+    <tr>
+      <td><label for="transcripcion">Transcripción o notas de la sesión</label></td>
+      <td><textarea id="transcripcion" name="transcripcion" rows="6" maxlength="4000" required
+            placeholder="Lo que reporta el paciente, con sus palabras"></textarea></td>
+    </tr>
+    <tr>
+      <td><label for="observacion">Observación del terapeuta</label></td>
+      <td><textarea id="observacion" name="observacion" rows="3" maxlength="1000" required></textarea></td>
+    </tr>
+    <tr>
+      <td><label for="proxima_accion">Próxima acción</label></td>
+      <td><input type="text" id="proxima_accion" name="proxima_accion" maxlength="300"></td>
+    </tr>
+    <tr>
+      <td></td>
+      <td><button type="submit">Generar nota SOAP</button></td>
+    </tr>
+  </table>
+  </form>
+  {% else %}
+  <p class="vacio">La sesión no tiene nota.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Programar sesión · ALMA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='js/validaciones.js') }}" defer></script>
+</head>
+<body>
+<nav class="barra-nav">
+  <a class="marca" href="/">ALMA<span>Seguimiento terapéutico</span></a>
+  <ul>
+    <li><a href="/">Inicio</a></li>
+    <li><a href="/sesiones" class="activo">Agenda</a></li>
+    <li><a href="/pacientes">Pacientes</a></li>
+    {% if session['rol'] == 'administrador' or session['rol'] == 'recepcion' %}
+    <li><a href="/terapeutas">Terapeutas</a></li>
+    {% endif %}
+    {% if session['rol'] == 'administrador' %}
+    <li><a href="/consultas">Consultas</a></li>
+    <li><a href="/tablero">Tablero</a></li>
+    <li><a href="/reportes">Reportes</a></li>
+    <li><a href="/auditoria">Auditoría</a></li>
+    <li><a href="/usuarios">Usuarios</a></li>
+    {% endif %}
+  </ul>
+  <div class="cuenta">
+    <span class="usuario">{{ session['usuario'] }}</span>
+    <span class="rol">{{ session['rol'] }}</span>
+    <form action="/logout" method="POST" class="en-linea">
+      <button type="submit" class="chico salir">Salir</button>
+    </form>
+  </div>
+</nav>
+
+{% if get_flashed_messages() %}
+<div class="mensajes">
+  {% for mensaje in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ mensaje[0] }}">{{ mensaje[1] }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="contenido">
+<h1>Programar sesión</h1>
+
+<p class="subtitulo">La sesión se programa con el terapeuta asignado al paciente.</p>
+
+<form id="formSesion" action="/registra_sesion" method="POST" onsubmit="return validarSesion()">
+<table class="tabla-form">
+  <tr>
+    <td><label for="id_paciente">Paciente</label></td>
+    <td>
+      <select id="id_paciente" name="id_paciente" required>
+        <option value="">-- Seleccione --</option>
+        <!-- sp_obtenerpacientes (tabla pacientes, rol administrador y recepcion): id[0], codigo[1], nombres[2],
+             apellidos[3], terapeuta[9] -->
+        {% for paciente in Pacientes %}
+        {% if paciente[9] %}
+        <option value="{{ paciente[0] }}">{{ paciente[1] }} - {{ paciente[2] }} {{ paciente[3] }} (con {{ paciente[9] }})</option>
+        {% endif %}
+        {% endfor %}
+      </select>
+    </td>
+  </tr>
+  <tr>
+    <td><label for="fecha_hora">Fecha y hora</label></td>
+    <td><input type="datetime-local" id="fecha_hora" name="fecha_hora" required></td>
+  </tr>
+  <tr>
+    <td><label for="duracion_min">Duración (min)</label></td>
+    <td><input type="number" id="duracion_min" name="duracion_min" value="50" min="15" max="180" required></td>
+  </tr>
+  <tr>
+    <td><label for="modalidad">Modalidad</label></td>
+    <td>
+      <select id="modalidad" name="modalidad" required>
+        <!-- sp_obtenermodalidades (tabla modalidades, rol administrador y recepcion): valor[0], texto[1] -->
+        {% for modalidad in Modalidades %}
+        <option value="{{ modalidad[0] }}" {% if modalidad[0] == 'presencial' %}selected{% endif %}>{{ modalidad[1] }}</option>
+        {% endfor %}
+      </select>
+    </td>
+  </tr>
+  <tr>
+    <td><label for="motivo">Motivo</label></td>
+    <td><input type="text" id="motivo" name="motivo" maxlength="200" value="Seguimiento semanal"></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td><button type="submit">Programar</button> <a class="boton secundario" href="/sesiones">Cancelar</a></td>
+  </tr>
+</table>
+</form>
+</div>
+<footer class="aviso">
+  ALMA es una herramienta académica de seguimiento administrativo y clínico simulado. No sustituye la
+  atención profesional ni responde emergencias: ante una emergencia llama al 911.
+</footer>
+</body>
+</html>
